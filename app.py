@@ -38,8 +38,8 @@ elif CL == 'F':
     ay, by, az, bz, f_e_y = 0.273, 0.594, 0.262, 0.500, 10
 
 # --- CÁLCULO DE LA DISPERSIÓN (FÓRMULA GAUSSIANA EXACTA) ---
-x = np.linspace(0.1, lim, 300)
-y = np.linspace(-lim / f_e_y, lim / f_e_y, 300)
+x = np.linspace(0.1, lim * 1.5, 300)
+y = np.linspace(-lim * 0.35, lim * 0.35, 300)
 
 X, Y = np.meshgrid(x, y)
 
