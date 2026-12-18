@@ -39,7 +39,7 @@ elif CL == 'F':
 
 # --- CÁLCULO DE LA DISPERSIÓN (FÓRMULA GAUSSIANA EXACTA) ---
 factor_x = 1.5 if CL in ['A', 'B'] else (4.0 if CL in ['C', 'D'] else 10.0)
-x = np.linspace(0.1, lim * factor_x, 400)
+x = np.linspace(0.1, lim, 400)
 y = np.linspace(-lim * 0.35, lim * 0.35, 300)
 
 X, Y = np.meshgrid(x, y)
