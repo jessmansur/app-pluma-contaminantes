@@ -3,6 +3,7 @@ import streamlit as st
 import numpy as np
 import matplotlib.pyplot as plt
 import folium
+import json
 
 st.set_page_config(layout="wide", page_title="Modelo de Dispersión Atmosférica")
 
@@ -75,6 +76,28 @@ ax.xaxis.set_major_locator(plt.NullLocator())
 ax.yaxis.set_major_locator(plt.NullLocator())
 
 fig.savefig("plume_contour.png", format='png', transparent=True, bbox_inches='tight', pad_inches=0)
+
+# --- EXTRACCIÓN DE REGIONES DE CONTORNO PARA EL TOOLTIP ---
+features = []
+for i in range(len(levels) - 1):
+    low, high = levels[i], levels[i + 1]
+    label_rango = f"{low:.2e} - {high:.2e} g/m³"
+    
+    # Compatible con versiones nuevas y anteriores de Matplotlib
+    if hasattr(contour, "allsegs"):
+        segs = contour.allsegs[i]
+        for seg in segs:
+            if len(seg) >= 3:
+                coords = seg.tolist()
+                if coords[0] != coords[-1]:
+                    coords.append(coords[0])
+                features.append({
+                    "type": "Feature",
+                    "geometry": {"type": "Polygon", "coordinates": [coords]},
+                    "properties": {"concentracion": label_rango}
+                })
+
+geojson_data = {"type": "FeatureCollection", "features": features}
 plt.close(fig)
 
 # --- RENDERIZADO EN EL MAPA FOLIUM ---
@@ -93,9 +116,33 @@ folium.raster_layers.ImageOverlay(
     image="plume_contour.png",
     bounds=bounds,
     opacity=0.75,
-    interactive=True,
+    interactive=False,
     cross_origin=False
 ).add_to(m)
+
+# Capa invisible encima de la pluma solo para detectar el mouse y mostrar el tooltip
+if features:
+    folium.GeoJson(
+        geojson_data,
+        style_function=lambda feature: {
+            "fillColor": "#000000",
+            "color": "transparent",
+            "weight": 0,
+            "fillOpacity": 0.0,
+        },
+        highlight_function=lambda feature: {
+            "color": "#FFFFFF",
+            "weight": 1.5,
+            "fillOpacity": 0.12,
+        },
+        tooltip=folium.GeoJsonTooltip(
+            fields=["concentracion"],
+            aliases=["Concentración estimada:"],
+            localize=True,
+            sticky=True,
+            style="background-color: white; color: #222; font-family: sans-serif; font-size: 13px; padding: 6px; border-radius: 4px;"
+        )
+    ).add_to(m)
 
 st.components.v1.html(m._repr_html_(), height=600)
 st.info(f"Concentración Máxima Calculada: **{Conc_con.max():.2e} g/m³**")
